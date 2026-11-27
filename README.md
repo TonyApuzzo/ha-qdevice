@@ -47,8 +47,14 @@ apt update
 apt install corosync-qdevice
 ```
 4) On each node, ssh to your QDevice.  You will need to save the SSH key for the QDevice to the allowed hosts file.
+
+> **Note:** If you have ever connected via SSH to a different SSH server on the same Home Assistant IP address (for example the "Terminal & SSH" add-on or the HAOS SSH access), SSH will report a host key mismatch ("REMOTE HOST IDENTIFICATION HAS CHANGED") because this add-on has its own host key.  Remove the old entry from `known_hosts` on every affected node before proceeding:
+> ```
+> ssh-keygen -f '/root/.ssh/known_hosts' -R '<IP of your HomeAssistant Device>'
+> ```
+
 ```
-ssh <IP of your HomeAssistant Device>
+ssh <IP of your HomeAssistant Device> uname -a
 ```
 * You will be prompted for the root password that was set in the configuration tab of the HA addon "Env_root_Password"
 ```
@@ -56,7 +62,6 @@ ssh <IP of your HomeAssistant Device>
     Are you sure you want to continue connecting (yes/no/[fingerprint])?
 ```
 * Type "YES" and press enter
-* Type "EXIT" and press enter
 * Repeat for each node in the cluster
 5) Register your QDevice with the cluster.  You only need to run this command once on any of the cluster nodes.
 ```
