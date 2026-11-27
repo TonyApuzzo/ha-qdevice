@@ -51,7 +51,7 @@ Copy the output (one `ssh-rsa ... root@<nodename>` line per node) and paste it i
 * Blank lines and lines starting with `#` are ignored.  Invalid lines are skipped and a warning is written to the add-on log.
 * When `Authorized_Keys` is set it is the source of truth: `/root/.ssh/authorized_keys` in the add-on is rewritten from it every time the add-on starts.
 * If `Env_root_Password` is left empty, root can only log in with a key and password login is locked.
-* Keys are only usable while Initial_Setup is ON.  When it is OFF, root login via SSH is disabled entirely.
+* `Authorized_Keys` is optional.  It is only used while Initial_Setup is ON; when Initial_Setup is OFF (the normal state after setup) root login via SSH is disabled entirely, the option is ignored and it can be left empty.
 
 ## Registering the QDevice with your Proxmox cluster
 1) Navigate to your Proxmox cluster dashboard

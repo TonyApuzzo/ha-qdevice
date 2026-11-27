@@ -51,8 +51,13 @@ echo "Subsystem sftp internal-sftp" >> /etc/ssh/sshd_config
 
 #### Install root authorized keys (alternative to the root password) ####
 # The option may contain several keys, one per line (blank lines and '#' comments are ignored).
-# When set, it is the source of truth: /root/.ssh/authorized_keys is rewritten on every start.
-if bashio::config.has_value 'Authorized_Keys'; then
+# Optional, and only used while Initial_Setup is ON (root SSH login is disabled otherwise).
+# When used, it is the source of truth: /root/.ssh/authorized_keys is rewritten on every start.
+if [ "$INITIAL_SETUP" != true ]; then
+  if bashio::config.has_value 'Authorized_Keys'; then
+    bashio::log.info "Initial Setup is disabled: Authorized_Keys is ignored"
+  fi
+elif bashio::config.has_value 'Authorized_Keys'; then
   AUTH_TMP="$(mktemp)"
   KEY_COUNT=0
   LINE_NO=0
@@ -90,7 +95,7 @@ if bashio::config.has_value 'Env_root_Password'; then
   echo "root:${ROOT_PWD}" | chpasswd
 else
   # Lock the password in case one was set by an earlier run; key login still works
-  bashio::log.info "No 'root' password configured; locking password login (use Authorized_Keys)"
+  bashio::log.info "No 'root' password configured; password login is locked"
   passwd -l root >/dev/null
   if [ "$INITIAL_SETUP" == true ] && ! bashio::config.has_value 'Authorized_Keys'; then
     bashio::log.warning "Initial Setup is enabled but neither Env_root_Password nor Authorized_Keys is set: nobody can log in as root"
