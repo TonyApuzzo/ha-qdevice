@@ -18,6 +18,8 @@ I hope it is obvious that his addon should only be used with Home Assistant runn
 
 This addon contains an SSH server.  Proxmox needs SSH to do administrative tasks in addition to communicating with the corosync-qnetd service.  If you need to use a different port for SSH, theoretically this is possible but you will need to do the research and modifications on your own.  While using a different SSH port is available, changing it to something other than port 22 is out of the scope of this project.
 
+The QDevice state (`/etc/corosync/qnetd`) and the SSH host keys are persisted in the add-on's `/data` volume, so they survive restarts and updates.
+
 ## Installing the addon in Home Assistant
 1) Open your Home Assistant Dashboard
 2) Go to SETTINGS > ADD-ONS > ADD-ON STORE
@@ -77,7 +79,7 @@ pvecm status
 ```
 pvecm qdevice remove
 ```
-* Removing an old SSH Key associated with your QDevice's IP.  You will need to do this on every node any time the addon is reinstalled.  This command will be given to you as part of the error message in Proxmox
+* Removing an old SSH Key associated with your QDevice's IP.  SSH host keys are now persisted in `/data`, so this is only needed if the add-on's data is wiped (e.g. uninstall/reinstall).  This command will be given to you as part of the error message in Proxmox
 ```
 ssh-keygen -f "/root/.ssh/known_hosts" -R "<HomeAssistant Device IP>"
 ```

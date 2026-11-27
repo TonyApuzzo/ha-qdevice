@@ -6,6 +6,23 @@ set -e
 bashio::log.info "Stopping SSH Server"
 service ssh stop
 
+#### Persist SSH host keys in /data (so the host key survives reinstall/rebuild) ####
+bashio::log.info "Persisting SSH host keys in /data/ssh"
+mkdir -p /data/ssh
+if ! ls /data/ssh/ssh_host_* >/dev/null 2>&1; then
+  if ! ls /etc/ssh/ssh_host_* >/dev/null 2>&1; then
+    ssh-keygen -A
+  fi
+  cp -a /etc/ssh/ssh_host_* /data/ssh/
+fi
+for f in /data/ssh/ssh_host_*; do
+  rm -f "/etc/ssh/$(basename "$f")"
+  ln -s "$f" "/etc/ssh/$(basename "$f")"
+done
+chown root:root /data/ssh/ssh_host_*
+chmod 600 /data/ssh/ssh_host_*_key
+chmod 644 /data/ssh/ssh_host_*.pub
+
 #### Get Initial Setup status from configuration page ####
 INITIAL_SETUP=$(bashio::config 'Initial_Setup')
 
@@ -45,6 +62,18 @@ DEBUG=$(bashio::config 'Debug')
 bashio::log.info "  using -d ${DEBUG}"
 #Stop Daemon(background) Service
 service corosync-qnetd stop
+
+#Persist qnetd certificates/database in /data
+if [ ! -d /data/qnetd ]; then
+  if [ -d /etc/corosync/qnetd ]; then
+    cp -a /etc/corosync/qnetd /data/qnetd
+  else
+    mkdir -p /data/qnetd
+  fi
+fi
+rm -rf /etc/corosync/qnetd
+ln -s /data/qnetd /etc/corosync/qnetd
+chown -R coroqnetd:coroqnetd /data/qnetd
 
 #Start in foreground mode [-f] (required for add-on to run in HA) plus other options
 corosync-qnetd -f "$([ "${DEBUG}" = "true" ] && echo "-d")" -p "$(bashio::config 'Corosync_Port')" -s "$(bashio::config 'Server_TLS')" -c "$(bashio::config 'Client_TLS')"
