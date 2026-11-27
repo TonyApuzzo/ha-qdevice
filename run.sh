@@ -34,7 +34,12 @@ echo "AuthorizedKeysFile .ssh/authorized_keys" >> /etc/ssh/sshd_config
 if [ "$INITIAL_SETUP" == true ]; then
   bashio::log.warning "Initial Setup is ENABLED. Please DISABLE Initial Setup if your QDevice has already been added to the cluster."
   bashio::log.warning "Initial Setup: Root login is allowed via SSH!"
-  echo "PermitRootLogin yes" >> /etc/ssh/sshd_config
+  if bashio::config.has_value 'Env_root_Password'; then
+    echo "PermitRootLogin yes" >> /etc/ssh/sshd_config
+  else
+    # No password configured: root may only log in with a public key
+    echo "PermitRootLogin prohibit-password" >> /etc/ssh/sshd_config
+  fi
 else
   echo "PermitRootLogin no" >> /etc/ssh/sshd_config
 fi
@@ -44,14 +49,53 @@ echo "PasswordAuthentication no" >> /etc/ssh/sshd_config
 echo "UsePAM yes" >> /etc/ssh/sshd_config
 echo "Subsystem sftp internal-sftp" >> /etc/ssh/sshd_config
 
+#### Install root authorized keys (alternative to the root password) ####
+# The option may contain several keys, one per line (blank lines and '#' comments are ignored).
+# When set, it is the source of truth: /root/.ssh/authorized_keys is rewritten on every start.
+if bashio::config.has_value 'Authorized_Keys'; then
+  AUTH_TMP="$(mktemp)"
+  KEY_COUNT=0
+  LINE_NO=0
+  while IFS= read -r line || [ -n "$line" ]; do
+    LINE_NO=$((LINE_NO + 1))
+    line="$(printf '%s' "$line" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+    case "$line" in
+      ''|'#'*) continue ;;
+    esac
+    if printf '%s\n' "$line" | ssh-keygen -l -f /dev/stdin >/dev/null 2>&1; then
+      printf '%s\n' "$line" >> "$AUTH_TMP"
+      KEY_COUNT=$((KEY_COUNT + 1))
+    else
+      bashio::log.warning "Authorized_Keys line ${LINE_NO} is not a valid public key and was skipped"
+    fi
+  done <<< "$(bashio::config 'Authorized_Keys')"
+  if [ "$KEY_COUNT" -gt 0 ]; then
+    install -d -m 700 -o root -g root /root/.ssh
+    install -m 600 -o root -g root "$AUTH_TMP" /root/.ssh/authorized_keys
+    bashio::log.info "Installed ${KEY_COUNT} authorized key(s) for root"
+  else
+    bashio::log.warning "Authorized_Keys is set but contains no valid keys; /root/.ssh/authorized_keys was not changed"
+  fi
+  rm -f "$AUTH_TMP"
+fi
+
 #### Start SSH Server (Required for Setup) ####
 bashio::log.info "Starting SSH Server"
 service ssh start
 
 #### Set Environment 'root' Password ####
-bashio::log.info "Setting 'root' password"
-ROOT_PWD="$(bashio::config 'Env_root_Password')"
-echo "root:${ROOT_PWD}" | chpasswd
+if bashio::config.has_value 'Env_root_Password'; then
+  bashio::log.info "Setting 'root' password"
+  ROOT_PWD="$(bashio::config 'Env_root_Password')"
+  echo "root:${ROOT_PWD}" | chpasswd
+else
+  # Lock the password in case one was set by an earlier run; key login still works
+  bashio::log.info "No 'root' password configured; locking password login (use Authorized_Keys)"
+  passwd -l root >/dev/null
+  if [ "$INITIAL_SETUP" == true ] && ! bashio::config.has_value 'Authorized_Keys'; then
+    bashio::log.warning "Initial Setup is enabled but neither Env_root_Password nor Authorized_Keys is set: nobody can log in as root"
+  fi
+fi
 
 #### Start corosync-qnetd in foreground mode + options ####
 bashio::log.info "Run corosync-qnetd in foreground:"

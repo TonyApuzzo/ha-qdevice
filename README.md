@@ -34,9 +34,24 @@ https://github.com/naps1saps/HA-QDevice
 8) Click INSTALL
 
 ## Addon Setup
-1) Go to the configuration tab and set a secure Env_root_Password.  An environment root password is required for the initial SSH connection by your Proxmox cluster.
+1) Go to the configuration tab and choose how your Proxmox nodes will log in as root for the initial setup.  Either option (or both) works:
+    * **Authorized_Keys (recommended):** paste the root public keys of your cluster nodes, one per line.  No root password is needed and password login stays disabled.  See [Getting the node public keys](#getting-the-node-public-keys) below.
+    * **Env_root_Password:** set a secure password.  The nodes will be prompted for it during the initial SSH connection and `pvecm qdevice setup`.
 2) Go to the configuration tab and toggle 'ON' Initial_Setup.
 3) Save the configuration and start/restart the addon
+
+### Getting the node public keys
+Every node in a Proxmox cluster has its public key in the cluster-wide `authorized_keys` file, so an easy way to collect the current list is to run this on **any one node**.  It lists the keys belonging to the nodes that are currently members of the cluster:
+```
+egrep $(pvecm nodes | awk '($1+0 != 0) {printf "%s%s", n++?"|":"", $4} BEGIN {printf "root@("} END{print ")$"}') ~/.ssh/authorized_keys
+```
+Copy the output (one `ssh-rsa ... root@<nodename>` line per node) and paste it into the `Authorized_Keys` option.  Notes:
+* Review the output.  If a node name appears more than once, one of the keys is stale (for example from a reinstalled node).  Compare against `cat /root/.ssh/id_rsa.pub` on that node and keep only the current one.
+* Do not paste your whole `authorized_keys` file or an admin workstation key.  Every key you add can log in as root on the QDevice while Initial_Setup is ON.
+* Blank lines and lines starting with `#` are ignored.  Invalid lines are skipped and a warning is written to the add-on log.
+* When `Authorized_Keys` is set it is the source of truth: `/root/.ssh/authorized_keys` in the add-on is rewritten from it every time the add-on starts.
+* If `Env_root_Password` is left empty, root can only log in with a key and password login is locked.
+* Keys are only usable while Initial_Setup is ON.  When it is OFF, root login via SSH is disabled entirely.
 
 ## Registering the QDevice with your Proxmox cluster
 1) Navigate to your Proxmox cluster dashboard
@@ -56,7 +71,7 @@ apt install corosync-qdevice
 ```
 ssh <IP of your HomeAssistant Device> uname -a
 ```
-* You will be prompted for the root password that was set in the configuration tab of the HA addon "Env_root_Password"
+* If you configured `Env_root_Password`, you will be prompted for it.  If you configured `Authorized_Keys`, no password prompt appears.
 ```
     This key is not known by any other names.
     Are you sure you want to continue connecting (yes/no/[fingerprint])?
@@ -67,7 +82,7 @@ ssh <IP of your HomeAssistant Device> uname -a
 ```
 pvecm qdevice setup <IP of your HomeAssistant Device>
 ```
-* You will be prompted for the root password that was set in the configuration tab of the HA addon "Env_root_Password"
+* If you configured `Env_root_Password`, you will be prompted for it.  With `Authorized_Keys` no password prompt is expected.
 * Make sure there were no errors
 7) Verify the quorum and that the Add-on is voting
 ```

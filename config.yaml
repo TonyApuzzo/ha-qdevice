@@ -1,6 +1,6 @@
 name: "Proxmox QDevice External Vote Support"
 description: "Proxmox QDevice for External Vote Support"
-version: "0.1.0"
+version: "0.2.0"
 slug: "proxmox_qdevice_external_vote_support"
 init: false
 arch:
@@ -23,6 +23,7 @@ options:
   SSH_Port: 22
   Initial_Setup: false ##### Off by default for security purposes #####
   Env_root_Password:
+  Authorized_Keys:
 schema:
   Corosync_Port: port
   Server_TLS: str
@@ -30,4 +31,5 @@ schema:
   Debug: bool
   SSH_Port: port
   Initial_Setup: bool
-  Env_root_Password: str
+  Env_root_Password: str?
+  Authorized_Keys: str?
