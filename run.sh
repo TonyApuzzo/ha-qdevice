@@ -99,10 +99,16 @@ elif has_authorized_keys; then
 fi
 
 #### Start SSH Server (Required for Setup) ####
-bashio::log.info "Starting SSH Server"
-mkdir -p /run/sshd
-# -e: log to stderr so authentication failures show up in the add-on log (no syslog here)
-/usr/sbin/sshd -e
+# Root is the only account that is ever used over SSH and root login is disabled unless
+# Initial_Setup is ON, so there is no reason to run sshd (attack surface) otherwise.
+if [ "$INITIAL_SETUP" == true ]; then
+  bashio::log.info "Starting SSH Server"
+  mkdir -p /run/sshd
+  # -e: log to stderr so authentication failures show up in the add-on log (no syslog here)
+  /usr/sbin/sshd -e
+else
+  bashio::log.info "Initial Setup is disabled: SSH Server is not started"
+fi
 
 #### Set Environment 'root' Password ####
 if bashio::config.has_value 'Env_root_Password'; then

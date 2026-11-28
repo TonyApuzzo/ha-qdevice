@@ -92,7 +92,7 @@ pvecm status
 
 * We can see the QDevice has a vote.  If it was added but unsuccessful, the vote count would be 0.
 
-8) **Go back to Home Assistant addon configuration page and toggle 'OFF' "Initial_Setup" then restart the addon to disable SSH login as root.**
+8) **Go back to Home Assistant addon configuration page and toggle 'OFF' "Initial_Setup" then restart the addon.  The SSH server is not started while Initial_Setup is OFF.**  Turn Initial_Setup back ON (and restart) any time you need to run `pvecm qdevice setup` again, for example after adding a node.
 
 ## Useful Commands and Information
 * Removing the QDevice from your Proxmox cluster
