@@ -4,6 +4,12 @@ All notable changes to this add-on are documented here.  The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and commit messages follow
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## 1.0.1
+
+### Fixed
+- The SSH server is no longer started when Initial_Setup is OFF.  Root login was already refused in that
+  state, but sshd was still running and listening.
+
 ## 1.0.0 - 2026-11-27
 
 ### Changed
