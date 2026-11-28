@@ -21,7 +21,7 @@ RUN curl -fsSL "https://github.com/corosync/corosync-qdevice/archive/refs/tags/$
                 --disable-systemd --enable-qnetd && \
     make -j"$(nproc)" && \
     make DESTDIR=/out install-strip && \
-    rm -rf /out/usr/sbin /out/etc/init.d /out/etc/corosync/qdevice /out/var/run/corosync-qdevice \
+    rm -rf /out/usr/sbin /out/etc/init.d /out/etc/corosync/qdevice /out/var \
            /out/usr/share/man /out/usr/share/doc /out/usr/share/pkgconfig && \
     mkdir -p /out/usr/lib && \
     cp -a /usr/lib/libcorosync_common.so* /out/usr/lib/ && \
