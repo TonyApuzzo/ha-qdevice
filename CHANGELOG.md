@@ -4,6 +4,14 @@ All notable changes to this add-on are documented here.  The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and commit messages follow
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## 1.0.0b2
+
+### Fixed
+- `Authorized_Keys` is now a list option (one key per entry).  The multiline string option was collapsed
+  into a single line each time the configuration was edited in Home Assistant.
+- sshd now logs to the add-on log (`-e`, `LogLevel VERBOSE`) and each installed authorized key's
+  fingerprint is logged, to make failed key logins diagnosable.
+
 ## 1.0.0b0
 
 ### Changed

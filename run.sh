@@ -2,6 +2,15 @@
 # shellcheck shell=bash
 set -e
 
+# Authorized_Keys is a list option (one key per entry).  Entries are read straight from the
+# options file; an entry that itself contains several lines is also accepted.
+authorized_keys_list() {
+  jq -r '(.Authorized_Keys // []) | if type == "array" then .[] else . end' /data/options.json 2>/dev/null || true
+}
+has_authorized_keys() {
+  [ -n "$(authorized_keys_list | tr -d '[:space:]')" ]
+}
+
 #### Persist SSH host keys in /data (so the host key survives reinstall/rebuild) ####
 bashio::log.info "Persisting SSH host keys in /data/ssh"
 mkdir -p /data/ssh
@@ -40,6 +49,7 @@ else
   echo "PermitRootLogin no" >> /etc/ssh/sshd_config
 fi
 echo "StrictModes yes" >> /etc/ssh/sshd_config
+echo "LogLevel VERBOSE" >> /etc/ssh/sshd_config
 echo "PubkeyAuthentication yes" >> /etc/ssh/sshd_config
 # Alpine's sshd is built without PAM, so a password login needs PasswordAuthentication.
 # Only allow it during the initial setup, and only when a root password is configured.
@@ -55,10 +65,10 @@ echo "Subsystem sftp /usr/lib/ssh/sftp-server" >> /etc/ssh/sshd_config
 # Optional, and only used while Initial_Setup is ON (root SSH login is disabled otherwise).
 # When used, it is the source of truth: /root/.ssh/authorized_keys is rewritten on every start.
 if [ "$INITIAL_SETUP" != true ]; then
-  if bashio::config.has_value 'Authorized_Keys'; then
+  if has_authorized_keys; then
     bashio::log.info "Initial Setup is disabled: Authorized_Keys is ignored"
   fi
-elif bashio::config.has_value 'Authorized_Keys'; then
+elif has_authorized_keys; then
   AUTH_TMP="$(mktemp)"
   KEY_COUNT=0
   LINE_NO=0
@@ -68,27 +78,31 @@ elif bashio::config.has_value 'Authorized_Keys'; then
     case "$line" in
       ''|'#'*) continue ;;
     esac
-    if printf '%s\n' "$line" | ssh-keygen -l -f /dev/stdin >/dev/null 2>&1; then
+    printf '%s\n' "$line" > "$AUTH_TMP.one"
+    if FP="$(ssh-keygen -l -f "$AUTH_TMP.one" 2>/dev/null)"; then
       printf '%s\n' "$line" >> "$AUTH_TMP"
       KEY_COUNT=$((KEY_COUNT + 1))
+      bashio::log.info "Authorized key: ${FP}"
     else
       bashio::log.warning "Authorized_Keys line ${LINE_NO} is not a valid public key and was skipped"
     fi
-  done <<< "$(bashio::config 'Authorized_Keys')"
+  done <<< "$(authorized_keys_list)"
   if [ "$KEY_COUNT" -gt 0 ]; then
+    chown root:root /root && chmod 700 /root   # sshd StrictModes requires a private home
     install -d -m 700 -o root -g root /root/.ssh
     install -m 600 -o root -g root "$AUTH_TMP" /root/.ssh/authorized_keys
     bashio::log.info "Installed ${KEY_COUNT} authorized key(s) for root"
   else
     bashio::log.warning "Authorized_Keys is set but contains no valid keys; /root/.ssh/authorized_keys was not changed"
   fi
-  rm -f "$AUTH_TMP"
+  rm -f "$AUTH_TMP" "$AUTH_TMP.one"
 fi
 
 #### Start SSH Server (Required for Setup) ####
 bashio::log.info "Starting SSH Server"
 mkdir -p /run/sshd
-/usr/sbin/sshd
+# -e: log to stderr so authentication failures show up in the add-on log (no syslog here)
+/usr/sbin/sshd -e
 
 #### Set Environment 'root' Password ####
 if bashio::config.has_value 'Env_root_Password'; then
@@ -100,7 +114,7 @@ else
   # ('*' rather than '!': sshd without PAM refuses locked accounts even for key logins)
   bashio::log.info "No 'root' password configured; password login is disabled"
   echo 'root:*' | chpasswd -e
-  if [ "$INITIAL_SETUP" == true ] && ! bashio::config.has_value 'Authorized_Keys'; then
+  if [ "$INITIAL_SETUP" == true ] && ! has_authorized_keys; then
     bashio::log.warning "Initial Setup is enabled but neither Env_root_Password nor Authorized_Keys is set: nobody can log in as root"
   fi
 fi

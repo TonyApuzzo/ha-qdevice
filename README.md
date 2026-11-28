@@ -35,7 +35,7 @@ https://github.com/naps1saps/HA-QDevice
 
 ## Addon Setup
 1) Go to the configuration tab and choose how your Proxmox nodes will log in as root for the initial setup.  Either option (or both) works:
-    * **Authorized_Keys (recommended):** paste the root public keys of your cluster nodes, one per line.  No root password is needed and password login stays disabled.  See [Getting the node public keys](#getting-the-node-public-keys) below.
+    * **Authorized_Keys (recommended):** add the root public keys of your cluster nodes, one key per list entry.  No root password is needed and password login stays disabled.  See [Getting the node public keys](#getting-the-node-public-keys) below.
     * **Env_root_Password:** set a secure password.  The nodes will be prompted for it during the initial SSH connection and `pvecm qdevice setup`.
 2) Go to the configuration tab and toggle 'ON' Initial_Setup.
 3) Save the configuration and start/restart the addon
@@ -45,7 +45,7 @@ Every node in a Proxmox cluster has its public key in the cluster-wide `authoriz
 ```
 egrep $(pvecm nodes | awk '($1+0 != 0) {printf "%s%s", n++?"|":"", $4} BEGIN {printf "root@("} END{print ")$"}') ~/.ssh/authorized_keys
 ```
-Copy the output (one `ssh-rsa ... root@<nodename>` line per node) and paste it into the `Authorized_Keys` option.  Notes:
+Copy the output (one `ssh-rsa ... root@<nodename>` line per node) and add each line as a separate entry in the `Authorized_Keys` list (YAML mode: a `- ssh-rsa ...` item per key).  Notes:
 * Review the output.  If a node name appears more than once, one of the keys is stale (for example from a reinstalled node).  Compare against `cat /root/.ssh/id_rsa.pub` on that node and keep only the current one.
 * Do not paste your whole `authorized_keys` file or an admin workstation key.  Every key you add can log in as root on the QDevice while Initial_Setup is ON.
 * Blank lines and lines starting with `#` are ignored.  Invalid lines are skipped and a warning is written to the add-on log.
