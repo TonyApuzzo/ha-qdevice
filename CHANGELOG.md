@@ -4,6 +4,17 @@ All notable changes to this add-on are documented here.  The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and commit messages follow
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## 1.0.0b0
+
+### Changed
+- Rebased the image on the Alpine-based Home Assistant add-on base image (`ghcr.io/hassio-addons/base`)
+  instead of Debian.  `corosync-qnetd` is built from the corosync-qdevice sources in a multi-stage build
+  (Alpine has no package for it); only the qnetd daemon is built, not the qdevice client.
+- The qnetd certificate database is created on first start with `corosync-qnetd-certutil -i`, so it is
+  no longer baked into the image.
+- sshd runs without PAM: during Initial_Setup a configured root password is accepted through
+  `PasswordAuthentication`; otherwise password login stays disabled.
+
 ## 0.3.0-rc1
 
 ### Added

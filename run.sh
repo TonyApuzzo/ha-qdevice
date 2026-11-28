@@ -2,10 +2,6 @@
 # shellcheck shell=bash
 set -e
 
-#### Stop SSH Server ####
-bashio::log.info "Stopping SSH Server"
-service ssh stop
-
 #### Persist SSH host keys in /data (so the host key survives reinstall/rebuild) ####
 bashio::log.info "Persisting SSH host keys in /data/ssh"
 mkdir -p /data/ssh
@@ -45,9 +41,14 @@ else
 fi
 echo "StrictModes yes" >> /etc/ssh/sshd_config
 echo "PubkeyAuthentication yes" >> /etc/ssh/sshd_config
-echo "PasswordAuthentication no" >> /etc/ssh/sshd_config
-echo "UsePAM yes" >> /etc/ssh/sshd_config
-echo "Subsystem sftp internal-sftp" >> /etc/ssh/sshd_config
+# Alpine's sshd is built without PAM, so a password login needs PasswordAuthentication.
+# Only allow it during the initial setup, and only when a root password is configured.
+if [ "$INITIAL_SETUP" == true ] && bashio::config.has_value 'Env_root_Password'; then
+  echo "PasswordAuthentication yes" >> /etc/ssh/sshd_config
+else
+  echo "PasswordAuthentication no" >> /etc/ssh/sshd_config
+fi
+echo "Subsystem sftp /usr/lib/ssh/sftp-server" >> /etc/ssh/sshd_config
 
 #### Install root authorized keys (alternative to the root password) ####
 # The option may contain several keys, one per line (blank lines and '#' comments are ignored).
@@ -86,7 +87,8 @@ fi
 
 #### Start SSH Server (Required for Setup) ####
 bashio::log.info "Starting SSH Server"
-service ssh start
+mkdir -p /run/sshd
+/usr/sbin/sshd
 
 #### Set Environment 'root' Password ####
 if bashio::config.has_value 'Env_root_Password'; then
@@ -94,9 +96,10 @@ if bashio::config.has_value 'Env_root_Password'; then
   ROOT_PWD="$(bashio::config 'Env_root_Password')"
   echo "root:${ROOT_PWD}" | chpasswd
 else
-  # Lock the password in case one was set by an earlier run; key login still works
-  bashio::log.info "No 'root' password configured; password login is locked"
-  passwd -l root >/dev/null
+  # Disable password login in case one was set by an earlier run; key login still works.
+  # ('*' rather than '!': sshd without PAM refuses locked accounts even for key logins)
+  bashio::log.info "No 'root' password configured; password login is disabled"
+  echo 'root:*' | chpasswd -e
   if [ "$INITIAL_SETUP" == true ] && ! bashio::config.has_value 'Authorized_Keys'; then
     bashio::log.warning "Initial Setup is enabled but neither Env_root_Password nor Authorized_Keys is set: nobody can log in as root"
   fi
@@ -109,20 +112,16 @@ bashio::log.info "  using -s $(bashio::config 'Server_TLS')"
 bashio::log.info "  using -c $(bashio::config 'Client_TLS')"
 DEBUG=$(bashio::config 'Debug')
 bashio::log.info "  using -d ${DEBUG}"
-#Stop Daemon(background) Service
-service corosync-qnetd stop
 
-#Persist qnetd certificates/database in /data
-if [ ! -d /data/qnetd ]; then
-  if [ -d /etc/corosync/qnetd ]; then
-    cp -a /etc/corosync/qnetd /data/qnetd
-  else
-    mkdir -p /data/qnetd
-  fi
-fi
+#Persist qnetd certificates/database in /data (the image ships without a certificate database)
+mkdir -p /data/qnetd /etc/corosync /run/corosync-qnetd
 rm -rf /etc/corosync/qnetd
 ln -s /data/qnetd /etc/corosync/qnetd
-chown -R coroqnetd:coroqnetd /data/qnetd
+if [ ! -d /data/qnetd/nssdb ]; then
+  bashio::log.info "Initializing the qnetd certificate database (first start; this can take a while)"
+  corosync-qnetd-certutil -i
+fi
+chown -R coroqnetd:coroqnetd /data/qnetd /run/corosync-qnetd
 
 #Start in foreground mode [-f] (required for add-on to run in HA) plus other options
 corosync-qnetd -f "$([ "${DEBUG}" = "true" ] && echo "-d")" -p "$(bashio::config 'Corosync_Port')" -s "$(bashio::config 'Server_TLS')" -c "$(bashio::config 'Client_TLS')"

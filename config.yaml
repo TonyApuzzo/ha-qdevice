@@ -1,6 +1,6 @@
 name: "Proxmox QDevice External Vote Support"
 description: "Proxmox QDevice for External Vote Support"
-version: "0.3.0-rc1"
+version: "1.0.0b0"
 slug: "proxmox_qdevice_external_vote_support"
 init: false
 arch:
