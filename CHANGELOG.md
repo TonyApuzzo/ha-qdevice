@@ -4,24 +4,25 @@ All notable changes to this add-on are documented here.  The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and commit messages follow
 [Conventional Commits](https://www.conventionalcommits.org/).
 
-## 1.0.0b2
-
-### Fixed
-- `Authorized_Keys` is now a list option (one key per entry).  The multiline string option was collapsed
-  into a single line each time the configuration was edited in Home Assistant.
-- sshd now logs to the add-on log (`-e`, `LogLevel VERBOSE`) and each installed authorized key's
-  fingerprint is logged, to make failed key logins diagnosable.
-
-## 1.0.0b0
+## 1.0.0 - 2026-11-27
 
 ### Changed
 - Rebased the image on the Alpine-based Home Assistant add-on base image (`ghcr.io/hassio-addons/base`)
-  instead of Debian.  `corosync-qnetd` is built from the corosync-qdevice sources in a multi-stage build
-  (Alpine has no package for it); only the qnetd daemon is built, not the qdevice client.
-- The qnetd certificate database is created on first start with `corosync-qnetd-certutil -i`, so it is
-  no longer baked into the image.
+  instead of Debian: about 50 MB instead of about 157 MB.  `corosync-qnetd` is built from the
+  corosync-qdevice sources in a multi-stage build (Alpine has no package for it); only the qnetd daemon
+  is built, not the qdevice client.
+- `Authorized_Keys` is now a list option (one key per entry).  The multiline string option was collapsed
+  into a single line each time the configuration was edited in Home Assistant.  If you had set it as a
+  string, re-enter it once as a list.
+- The qnetd certificate database is created on first start with `corosync-qnetd-certutil -i` when none
+  exists in `/data`, so it is no longer baked into the image.  Existing databases and SSH host keys in
+  `/data` are reused unchanged.
 - sshd runs without PAM: during Initial_Setup a configured root password is accepted through
   `PasswordAuthentication`; otherwise password login stays disabled.
+
+### Added
+- sshd logs to the add-on log (`-e`, `LogLevel VERBOSE`) and the fingerprint of each installed
+  authorized key is logged, to make failed key logins diagnosable.
 
 ## 0.3.0-rc1
 
