@@ -4,7 +4,24 @@ All notable changes to this add-on are documented here.  The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and commit messages follow
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## 1.0.3 - 2026-12-04
+
+### Fixed
+- The image failed to build (`unable to select packages: libcrypto3-3.5.9-r2 ... breaks: openssl-3.5.10-r0`)
+  because the base image pins exact OpenSSL library versions that Alpine had already replaced.  The
+  libraries are now unpinned so they install in step with `openssl` (now 3.5.10).
+
+### Removed
+- armhf, armv7 and i386 support.  Home Assistant no longer supports 32-bit systems and the add-on base
+  image stopped updating them at 18.2.1.
+
+### Added
+- GitHub Actions test builds on amd64 and aarch64 for every push and pull request, plus a weekly
+  build to catch breakage caused by base image or Alpine package updates.
+
 ## 1.0.2 - 2026-12-04
+
+> Does not build: Alpine shipped OpenSSL 3.5.10 after the base image pinned 3.5.9-r2.  Fixed in 1.0.3.
 
 ### Changed
 - Rebuilt on add-on base image v21.1.1 (OpenSSL 3.5.9-r2).  Updating the add-on rebuilds it on the
