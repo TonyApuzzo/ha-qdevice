@@ -4,6 +4,15 @@ All notable changes to this add-on are documented here.  The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and commit messages follow
 [Conventional Commits](https://www.conventionalcommits.org/).
 
+## 1.0.2 - 2026-12-04
+
+### Changed
+- Rebuilt on add-on base image v21.1.1 (OpenSSL 3.5.9-r2).  Updating the add-on rebuilds it on the
+  current `stable` base image.
+- Repository, README and add-on metadata now point to this fork
+  ([TonyApuzzo/ha-qdevice](https://github.com/TonyApuzzo/ha-qdevice)); LICENSE records the fork's
+  derivation while keeping the original copyright notice.
+
 ## 1.0.1
 
 ### Fixed
