@@ -35,7 +35,11 @@ FROM ${BUILD_FROM}
 # SSH host keys generated at build time would be shared by every install of this image, so they
 # are removed; run.sh generates them on first start and persists them in /data.
 # Setuid/setgid bits are dropped: the add-on does not need privilege escalation helpers.
-RUN apk add --no-cache nss nss-tools nspr bash coreutils procps-ng openssl \
+# The base image pins libcrypto3/libssl3 to exact versions in /etc/apk/world; listing them here
+# without a version drops that pin, so they can move in step with the openssl package from the
+# Alpine repo (otherwise the build breaks whenever Alpine ships an OpenSSL update first).
+RUN apk add --no-cache --upgrade libcrypto3 libssl3 \
+        nss nss-tools nspr bash coreutils procps-ng openssl \
         openssh-server openssh-sftp-server && \
     addgroup -S coroqnetd && \
     adduser -S -D -H -h /var/empty -s /sbin/nologin -G coroqnetd coroqnetd && \
