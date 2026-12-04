@@ -1,0 +1,74 @@
+name: Build
+
+# Test-builds the add-on image the same way the Supervisor does on install, for the architectures
+# current Home Assistant OS supports.  Nothing is pushed: users' Supervisors build the image locally.
+#
+# The weekly run matters as much as the push runs: the image is built FROM the floating
+# hassio-addons base ':stable' tag plus the live Alpine package repo, so it can break with no change
+# in this repository (e.g. the base image pinning an OpenSSL version that Alpine has since replaced).
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1" # Mondays 06:17 UTC
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Native runners on both architectures: no QEMU emulation, so the C build stays fast.
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve base image
+        id: meta
+        run: |
+          base=$(jq -er --arg a "${{ matrix.arch }}" '.build_from[$a]' build.json)
+          version=$(sed -n 's/^version: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' config.yaml)
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Base image: $base, add-on version: $version"
+
+      # --pull always fetches the current ':stable' base, as a fresh install would.
+      - name: Build image
+        run: |
+          docker build --pull \
+            --build-arg BUILD_FROM="${{ steps.meta.outputs.base }}" \
+            --build-arg BUILD_ARCH="${{ matrix.arch }}" \
+            --build-arg BUILD_VERSION="${{ steps.meta.outputs.version }}" \
+            -t "qdevice-test:${{ matrix.arch }}" .
+
+      # The image's real entrypoint needs the Supervisor (bashio, /data/options.json), so check the
+      # pieces 'pvecm qdevice setup' relies on instead of starting the add-on.
+      - name: Smoke test
+        run: |
+          docker run --rm --entrypoint /bin/bash "qdevice-test:${{ matrix.arch }}" -euc '
+            uname -m
+            corosync-qnetd -v | head -n1 # -v exits non-zero, so only print it
+            command -v corosync-qnetd-certutil
+            /usr/sbin/sshd -V 2>&1 | head -n1
+            test -x /usr/lib/ssh/sftp-server
+            if ldd "$(command -v corosync-qnetd)" | grep "not found"; then echo "missing libraries"; exit 1; fi
+            if ls /etc/ssh/ssh_host_* 2>/dev/null; then echo "SSH host keys baked into image"; exit 1; fi
+            id coroqnetd
+            apk info -v 2>/dev/null | grep -E "^(libcrypto3|libssl3|openssl|nss)-"
+          '
