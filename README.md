@@ -2,11 +2,14 @@
 
 > ⚠️ This addon is experimental and is NOT recommended for production. Use at your own risk. Do not install this addon if your HA is running on a Proxmox cluster this QDevice is destined to join.  It is best practice for Proxmox nodes to have their own private network to communicate on.  If you are using this addon, that is probably not the case.  As an added security measure, please remember to toggle 'OFF' Initial_Setup on the configuration page to block SSH login as root.
 
-> ⚠️ The original author runs HomeAssistant (HAOS) on an x86 device.  This addon has also been tested on a Raspberry Pi 4 (aarch64).  It has not been tested with any other architectures yet.
+> ⚠️ The upstream author runs HomeAssistant (HAOS) on an x86 device.  This addon has also been tested on a Raspberry Pi 4 (aarch64).  It has not been tested with any other architectures yet.
 
-A giant thank you to [Emptyless](https://github.com/Emptyless) for starting this project.  Without the initial framework, I would have been lost.
+## About this fork
+This is a fork of [naps1saps/HA-QDevice](https://github.com/naps1saps/HA-QDevice), maintained at [TonyApuzzo/ha-qdevice](https://github.com/TonyApuzzo/ha-qdevice).  It rebases the add-on on the Alpine-based Home Assistant add-on base image and adds key-based SSH setup among other changes; see [CHANGELOG.md](CHANGELOG.md).  Please report issues with this fork at [TonyApuzzo/ha-qdevice/issues](https://github.com/TonyApuzzo/ha-qdevice/issues) rather than upstream.
 
-Consider donating > [PayPal](https://www.paypal.com/donate/?hosted_button_id=9RWHJQLKB3T9L) < if you find this useful.
+Credit for the original add-on goes to its upstream author, [naps1saps](https://github.com/naps1saps), who in turn thanks [Emptyless](https://github.com/Emptyless) for starting the project and providing the initial framework.  The upstream author accepts donations via [PayPal](https://www.paypal.com/donate/?hosted_button_id=9RWHJQLKB3T9L) if you find their work useful.
+
+Licensed under the MIT License; see [LICENSE](LICENSE) for the original and fork copyright notices.
 
 This QDevice addon is intended to provide extrnal vote support for small 2 node Proxmox clusters to keep quorum.  It is recommended to also use a QDevice with even numbered node count clusters.  It is not recommended to use a QDevice with odd numbered node count clusters.
 * For more details about QDevice Setup, see [Corosync External Vote Support](https://pve.proxmox.com/pve-docs/chapter-pvecm.html#_corosync_external_vote_support)
@@ -26,7 +29,7 @@ The QDevice state (`/etc/corosync/qnetd`) and the SSH host keys are persisted in
 3) Click the "..." button in the top right > REPOSITORIES
 4) Copy the github link below, paste it in the Repositories window, then click ADD
 ```
-https://github.com/naps1saps/HA-QDevice
+https://github.com/TonyApuzzo/ha-qdevice
 ```
 5) Close the Repositories window
 6) Click the "..." button in the top right > CHECK FOR UPDATES

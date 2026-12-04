@@ -1,6 +1,12 @@
 MIT License
 
 Copyright (c) 2025 Emptyless
+Copyright (c) 2026 Tony Apuzzo (modifications)
+
+This project is a fork of https://github.com/naps1saps/HA-QDevice, which
+builds on initial work by Emptyless (https://github.com/Emptyless). The
+original copyright notice above is retained as required by the license
+below; modifications in this fork are made available under the same terms.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

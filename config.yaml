@@ -2,6 +2,7 @@ name: "Proxmox QDevice External Vote Support"
 description: "Proxmox QDevice for External Vote Support"
 version: "1.0.1"
 slug: "proxmox_qdevice_external_vote_support"
+url: "https://github.com/TonyApuzzo/ha-qdevice"
 init: false
 arch:
   - aarch64
